@@ -9,16 +9,21 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "db:migrate": "node -e \"console.log('no migrations yet -- see KAN-4')\""
+    "db:migrate": "node-pg-migrate up --tsx -j ts --envPath ../../.env",
+    "db:migrate:down": "node-pg-migrate down --tsx -j ts --envPath ../../.env",
+    "db:migrate:create": "node-pg-migrate create -j ts"
   },
   "dependencies": {
     "@hono/node-server": "^1.13.7",
     "@kanban/schema": "workspace:*",
-    "hono": "^4.6.16"
+    "hono": "^4.6.16",
+    "pg": "^8.13.1"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.2.17",
     "@types/node": "^22.10.5",
+    "@types/pg": "^8.11.10",
+    "node-pg-migrate": "^8.0.4",
     "tsx": "^4.19.2",
     "typescript": "^5.7.3",
     "vitest": "^3.0.4"
