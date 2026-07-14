@@ -14,10 +14,28 @@ packages/schema Shared Zod API contract → OpenAPI
 
 ## Requirements
 
-- Node >= 22
-- pnpm 10.33.0 (`corepack enable` will pick up the pinned version automatically)
+- Docker + Docker Compose (recommended path, below), **or**
+- Node >= 22 and pnpm 10.33.0 (`corepack enable` picks up the pinned version
+  automatically) to run everything directly on the host
 
-## Getting started
+## Quickstart with Docker (recommended)
+
+```bash
+cp .env.example .env   # fill in SERVER_PEPPER (any value is fine for local dev)
+make dev                # builds images, applies migrations, starts postgres+api+web
+```
+
+`make dev` brings up the whole stack with hot-reload on both `apps/api` and
+`apps/web`; after the first build it starts in seconds. `make test` runs the
+full suite in an isolated, disposable Postgres + test-runner stack. See
+`make help` for every target (`up`, `down`, `logs`, `migrate`, `shell-api`,
+`db-shell`, `clean`, `fresh`, ...).
+
+CI (`.github/workflows/ci.yml`) does **not** use Docker — it runs directly on
+the GitHub Actions runner against in-process PGlite. The Docker stack here is
+for local development and (later) E2E testing.
+
+## Getting started without Docker
 
 ```bash
 pnpm install
@@ -27,9 +45,9 @@ pnpm test
 pnpm dev   # runs apps/api and apps/web in parallel
 ```
 
-The web app dev-proxies `/health` to the api (see `apps/web/vite.config.ts`).
-The api listens on `PORT` (default `3000`); the web dev server on Vite's default
-port (`5173`).
+The web app dev-proxies `/health` to the api (see `apps/web/vite.config.ts`,
+configurable via `API_HOST`/`PORT`). The api listens on `PORT` (default
+`3000`); the web dev server on Vite's default port (`5173`).
 
 ## Scripts (root)
 

@@ -1,0 +1,32 @@
+# Self-contained test stack: `docker compose -f docker-compose.test.yml ...`
+# (the Makefile wraps this). Unit tests use in-process PGlite and don't touch
+# postgres-test at all; this stack exists for reproducible full-suite runs
+# and as the future home for integration/E2E tests (KAN-49) against a real
+# Postgres. Not used by CI (KAN-2), which runs directly on the runner.
+
+services:
+  postgres-test:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: kanban_test
+      POSTGRES_PASSWORD: kanban_test
+      POSTGRES_DB: kanban_test
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kanban_test -d kanban_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  test-runner:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: dev
+    environment:
+      DATABASE_URL: postgres://kanban_test:kanban_test@postgres-test:5432/kanban_test
+    command: ["pnpm", "test"]
+    depends_on:
+      postgres-test:
+        condition: service_healthy

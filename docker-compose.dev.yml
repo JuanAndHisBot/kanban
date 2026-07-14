@@ -1,0 +1,64 @@
+# Dev overlay: `docker compose -f docker-compose.yml -f docker-compose.dev.yml ...`
+# (the Makefile wraps this). Source is bind-mounted for hot-reload; each
+# node_modules directory is masked by a named volume so the image's installed
+# deps aren't shadowed by the (empty, gitignored) host directory -- this is
+# what makes `make dev` come up in seconds after the first build.
+
+x-node-volumes: &node-volumes
+  - .:/repo
+  - root_node_modules:/repo/node_modules
+  - api_node_modules:/repo/apps/api/node_modules
+  - web_node_modules:/repo/apps/web/node_modules
+  - crypto_node_modules:/repo/packages/crypto/node_modules
+  - schema_node_modules:/repo/packages/schema/node_modules
+
+services:
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: dev
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-kanban}:${POSTGRES_PASSWORD:-kanban}@postgres:5432/${POSTGRES_DB:-kanban}
+    command: ["pnpm", "--filter", "@kanban/api", "db:migrate"]
+    volumes: *node-volumes
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: dev
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-kanban}:${POSTGRES_PASSWORD:-kanban}@postgres:5432/${POSTGRES_DB:-kanban}
+      PORT: ${PORT:-3000}
+      SERVER_PEPPER: ${SERVER_PEPPER:-}
+    ports:
+      - "${PORT:-3000}:${PORT:-3000}"
+    volumes: *node-volumes
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      target: dev
+    environment:
+      PORT: ${PORT:-3000}
+      API_HOST: api
+    ports:
+      - "${WEB_PORT:-5173}:5173"
+    volumes: *node-volumes
+    depends_on:
+      - api
+
+volumes:
+  root_node_modules:
+  api_node_modules:
+  web_node_modules:
+  crypto_node_modules:
+  schema_node_modules:
