@@ -60,6 +60,16 @@ configurable via `API_HOST`/`PORT`). The api listens on `PORT` (default
 | `pnpm format` / `pnpm format:check` | Prettier write / check                                      |
 | `pnpm test`                         | Vitest across all packages/apps that define a `test` script |
 
+## Database migrations
+
+Migrations live in `apps/api/migrations` and run via
+[node-pg-migrate](https://github.com/salsita/node-pg-migrate) against `DATABASE_URL`.
+
+```bash
+pnpm db:migrate               # apply pending migrations (make migrate does this in Docker)
+pnpm --filter @kanban/api db:migrate:create <name>   # scaffold a new migration
+```
+
 ## Regenerating the OpenAPI contract
 
 ```bash
